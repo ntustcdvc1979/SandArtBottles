@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>沙畫瓶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --sky-1:#cfeafb; --sky-2:#eef8ff; --paper:#fffdf7;
+  --ink:#1f4f8f; --ink-soft:#3d5a80; --text:#2b3a4f;
+  --blue:#2f86d6; --yellow:#f7c531; --coral:#f0644f; --green:#3cae5a; --sky:#55b6e8; --purple:#8a5cc7;
+  --wood:#d8a66a; --wood-dark:#a8743c;
+  --font: "Huninn","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+  --font-en: "Baloo 2","Huninn",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#bfe2f7;overflow:hidden;font-family:var(--font);color:var(--text)}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1600px;height:900px;transform-origin:center center;flex:none;overflow:hidden;border-radius:18px;
+  box-shadow:0 20px 60px rgba(31,79,143,.25);
+  background:
+    radial-gradient(ellipse 380px 150px at 15% 14%, rgba(255,255,255,.95), transparent 70%),
+    radial-gradient(ellipse 460px 170px at 78% 8%, rgba(255,255,255,.9), transparent 70%),
+    radial-gradient(ellipse 520px 200px at 55% 96%, rgba(255,247,222,.9), transparent 70%),
+    linear-gradient(180deg,var(--sky-1),var(--sky-2) 55%,#fff8e6);
+}
+/* 角落樹葉 */
+.leaves{position:absolute;pointer-events:none;opacity:.9}
+.leaves.tl{left:-30px;top:-30px}
+.leaves.tr{right:-30px;top:-30px;transform:scaleX(-1)}
+
+.slide{position:absolute;inset:0;padding:70px 110px 110px;display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity .45s ease, transform .45s ease, visibility 0s .45s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease, transform .45s ease}
+
+/* 標題 */
+.h2{font-size:64px;color:var(--ink);margin:0 0 6px;letter-spacing:4px;line-height:1.2;display:inline-block;position:relative}
+.h2::after{content:"";position:absolute;left:-6px;right:-10px;bottom:-6px;height:14px;border-radius:50%;
+  border-bottom:7px solid var(--yellow);transform:rotate(-1.2deg)}
+.kicker{font-family:var(--font-en);font-weight:800;font-size:26px;letter-spacing:3px;color:var(--coral);margin-bottom:4px}
+.lead{font-size:30px;line-height:1.6;color:var(--ink-soft);margin:22px 0 0}
+.pill{display:inline-flex;align-items:center;gap:12px;padding:10px 30px;border-radius:999px;color:#fff;font-size:30px;
+  box-shadow:0 4px 0 rgba(0,0,0,.08)}
+.pill.coral{background:var(--coral)} .pill.green{background:var(--green)} .pill.blue{background:var(--blue)}
+.pill.yellow{background:#ffe680;color:var(--ink)}
+.card{background:rgba(255,255,255,.82);border-radius:28px;border:3px solid #fff;box-shadow:0 10px 30px rgba(31,79,143,.12);padding:28px 30px}
+
+/* STEAM 字 */
+.steam{font-family:var(--font-en);font-weight:800;letter-spacing:4px;line-height:1}
+.steam span{display:inline-block;-webkit-text-stroke:0;text-shadow:3px 4px 0 rgba(31,79,143,.12)}
+.c-s{color:var(--blue)} .c-t{color:var(--yellow)} .c-e{color:var(--coral)} .c-a{color:var(--green)} .c-m{color:var(--sky)}
+
+/* 封面 */
+.cover{display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:30px;height:100%}
+.cover .steam{font-size:110px}
+.cover h1{font-size:200px;color:var(--ink);margin:6px 0 0;letter-spacing:22px;line-height:1.1;position:relative;display:inline-block}
+.cover h1::after{content:"";position:absolute;left:0;right:30px;bottom:-4px;height:24px;border-bottom:10px solid var(--yellow);border-radius:50%;transform:rotate(-1.5deg)}
+.cover .pills{display:flex;flex-wrap:wrap;gap:18px;margin-top:46px}
+.hero{position:relative;height:100%;display:flex;align-items:center;justify-content:center}
+.hero .b{position:absolute;filter:drop-shadow(0 18px 18px rgba(31,79,143,.18))}
+
+/* 雙欄 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;flex:1;min-height:0}
+.photo{border-radius:30px;overflow:hidden;border:10px solid #fff;box-shadow:0 14px 36px rgba(31,79,143,.2);transform:rotate(-1.5deg)}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+ul.dots{list-style:none;margin:26px 0 0;padding:0;font-size:31px;line-height:1.55}
+ul.dots li{position:relative;padding-left:44px;margin:12px 0}
+ul.dots li::before{content:"";position:absolute;left:4px;top:16px;width:20px;height:20px;border-radius:50%;background:var(--c,var(--coral))}
+ul.dots li:nth-child(2){--c:var(--yellow)} ul.dots li:nth-child(3){--c:var(--green)} ul.dots li:nth-child(4){--c:var(--blue)}
+b.hl{color:var(--coral)}
+
+/* 材料 */
+.mats{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:40px;flex:1}
+.mat{display:flex;flex-direction:column;align-items:center;text-align:center}
+.mat .ill{height:290px;display:flex;align-items:center;justify-content:center}
+.mat h3{font-size:40px;color:var(--ink);margin:10px 0 8px}
+.mat p{font-size:26px;line-height:1.5;margin:0;color:var(--ink-soft)}
+.tag{display:inline-block;margin-top:14px;padding:6px 20px;border-radius:999px;background:#fff3c4;color:#8a5a00;font-size:24px}
+
+/* 戳 */
+.poke{display:grid;grid-template-columns:1.1fr 1fr;gap:50px;flex:1;align-items:center}
+.poke-demo{display:flex;align-items:flex-end;justify-content:center;gap:40px}
+.arrow{font-size:70px;color:var(--coral);align-self:center}
+.cap{text-align:center;font-size:26px;color:var(--ink);margin-top:8px}
+
+/* 步驟 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:26px;margin-top:38px;flex:1}
+.step{display:flex;gap:20px;align-items:flex-start}
+.num{flex:none;width:70px;height:70px;border-radius:50%;color:#fff;font-family:var(--font-en);font-weight:800;font-size:40px;display:flex;align-items:center;justify-content:center}
+.step h3{font-size:34px;margin:6px 0 8px;color:var(--ink)}
+.step p{font-size:24px;line-height:1.5;margin:0;color:var(--ink-soft)}
+
+/* 圖案 */
+.patterns{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin-top:30px;flex:1;align-items:end}
+.pat{text-align:center}
+.pat h3{font-size:34px;color:var(--ink);margin:14px 0 4px}
+.pat p{font-size:23px;color:var(--ink-soft);margin:0;line-height:1.45}
+
+/* STEAM 卡 */
+.letters{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:40px;flex:1}
+.letter{display:flex;flex-direction:column;padding:26px 22px}
+.letter .L{font-family:var(--font-en);font-weight:800;font-size:110px;line-height:.9}
+.letter .en{font-family:var(--font-en);font-weight:700;font-size:22px;color:#7a8ba3;letter-spacing:1px}
+.letter h3{font-size:32px;margin:12px 0 10px;color:var(--ink)}
+.letter p{font-size:23px;line-height:1.55;margin:0;color:var(--ink-soft)}
+
+/* 分組數位沙畫瓶 */
+.head-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.netstat{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--ink-soft);margin-bottom:10px}
+.netstat i{width:14px;height:14px;border-radius:50%;background:#f7c531;display:inline-block}
+.netstat.ok i{background:#3cae5a} .netstat.bad i{background:var(--coral)}
+.howto{display:flex;gap:16px;margin-top:26px;flex-wrap:wrap}
+.howto .pill{font-size:26px;padding:8px 24px}
+.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:30px;flex:1;min-height:0}
+.gcard{display:flex;flex-direction:column;align-items:center;padding:22px 20px;border-top:12px solid var(--gc)}
+.gtag{background:var(--gc);color:#fff;border-radius:999px;padding:6px 26px;font-size:30px}
+.qr{margin-top:18px;width:230px;height:230px;background:#fff;border-radius:16px;padding:10px;display:block}
+.qr svg{width:100%;height:100%;display:block}
+.glink{margin-top:12px;font-size:16px;color:#7a8ba3;word-break:break-all;text-align:center;font-family:var(--font-en)}
+.live{display:block;height:370px;width:auto;aspect-ratio:110/206;margin-top:8px}
+.gname{font-size:32px;color:var(--ink);margin-top:6px;min-height:44px;text-align:center}
+.gname.empty{color:#9aaabb;font-size:24px}
+.gfoot{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto}
+.gfoot .qr{width:64px;height:64px;padding:4px;border-radius:8px;margin:0}
+.btn{font-family:var(--font);border:none;border-radius:999px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(31,79,143,.18)}
+.btn.tiny{font-size:18px;padding:6px 16px;color:#7a8ba3}
+.btn:active{transform:translateY(2px)}
+
+/* 提醒 */
+.safety{display:grid;grid-template-columns:repeat(2,1fr);gap:24px 40px;margin-top:38px}
+.safe{display:flex;gap:22px;align-items:center;padding:22px 28px}
+.safe .ico{flex:none;width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:46px}
+.safe h3{font-size:32px;margin:0 0 4px;color:var(--ink)}
+.safe p{font-size:24px;margin:0;color:var(--ink-soft);line-height:1.45}
+
+/* 結尾 */
+.end{align-items:center;justify-content:center;text-align:center}
+.end h1{font-size:150px;color:var(--ink);margin:0;letter-spacing:12px}
+
+/* 角落：鼠叮吱吱 */
+.mascot{position:absolute;left:26px;bottom:20px;display:flex;align-items:center;gap:8px;z-index:5;pointer-events:none}
+.mascot img{width:96px;height:auto;filter:drop-shadow(0 4px 6px rgba(80,50,20,.25))}
+.mascot .badge{background:#fff;border-radius:999px;padding:8px 22px;font-family:var(--font-en);font-weight:800;font-size:24px;letter-spacing:2px;color:var(--ink);box-shadow:0 4px 12px rgba(31,79,143,.15);border:3px solid #ffe680}
+.mascot .badge .x{color:var(--coral);margin:0 6px}
+.mascot .club{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:5px 20px 5px 10px;font-size:24px;color:var(--ink);box-shadow:0 4px 12px rgba(31,79,143,.15);border:3px solid #dff0b0;margin-left:6px}
+.mascot .club img{width:44px;filter:none}
+
+/* 導覽 */
+.nav{position:absolute;right:34px;bottom:30px;display:flex;align-items:center;gap:14px;z-index:6}
+.nav button{width:56px;height:56px;border-radius:50%;border:none;background:#fff;color:var(--ink);font-size:28px;cursor:pointer;box-shadow:0 4px 12px rgba(31,79,143,.18)}
+.nav .count{font-family:var(--font-en);font-weight:700;font-size:24px;color:var(--ink);min-width:70px;text-align:center}
+.progress{position:absolute;left:0;bottom:0;height:8px;background:linear-gradient(90deg,var(--blue),var(--yellow),var(--coral),var(--green),var(--sky));transition:width .4s ease;z-index:6}
+
+/* 小插圖動畫 */
+@keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-10px) rotate(var(--r,0deg))}}
+.float{animation:bob 4s ease-in-out infinite}
+.doodle{position:absolute;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="viewport">
+<div id="stage">
+
+  <!-- 樹葉 -->
+  <svg class="leaves tl" width="300" height="240" viewBox="0 0 300 240" aria-hidden="true">
+    <g fill="#8fcf6a" opacity=".75"><ellipse cx="60" cy="40" rx="70" ry="34" transform="rotate(25 60 40)"/><ellipse cx="150" cy="30" rx="50" ry="22" transform="rotate(-15 150 30)"/><ellipse cx="40" cy="130" rx="46" ry="22" transform="rotate(70 40 130)"/></g>
+    <g fill="#b8e28a" opacity=".8"><ellipse cx="110" cy="70" rx="40" ry="18" transform="rotate(35 110 70)"/><ellipse cx="200" cy="20" rx="36" ry="15" transform="rotate(10 200 20)"/><ellipse cx="20" cy="200" rx="30" ry="14" transform="rotate(80 20 200)"/></g>
+  </svg>
+  <svg class="leaves tr" width="300" height="240" viewBox="0 0 300 240" aria-hidden="true">
+    <g fill="#8fcf6a" opacity=".75"><ellipse cx="60" cy="40" rx="70" ry="34" transform="rotate(25 60 40)"/><ellipse cx="150" cy="30" rx="50" ry="22" transform="rotate(-15 150 30)"/><ellipse cx="40" cy="130" rx="46" ry="22" transform="rotate(70 40 130)"/></g>
+    <g fill="#b8e28a" opacity=".8"><ellipse cx="110" cy="70" rx="40" ry="18" transform="rotate(35 110 70)"/><ellipse cx="200" cy="20" rx="36" ry="15" transform="rotate(10 200 20)"/></g>
+  </svg>
+
+  <!-- 1 封面 -->
+  <section class="slide active" data-title="封面">
+    <!-- doodles -->
+    <svg class="doodle float" style="left:120px;top:70px" width="90" height="110" viewBox="0 0 90 110" aria-hidden="true"><g stroke="#f7c531" stroke-width="6" stroke-linecap="round" fill="none"><line x1="45" y1="4" x2="45" y2="16"/><line x1="10" y1="22" x2="18" y2="30"/><line x1="80" y1="22" x2="72" y2="30"/></g><circle cx="45" cy="52" r="24" fill="#ffe680" stroke="#f0a500" stroke-width="4"/><rect x="34" y="74" width="22" height="20" rx="4" fill="#55b6e8"/></svg>
+    <svg class="doodle float" style="right:140px;top:150px;--r:12deg" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8 l9 9 12-3 3 12 12 4-4 12 9 9-9 9 4 12-12 4-3 12-12-3-9 9-9-9-12 3-3-12-12-4 4-12-9-9 9-9-4-12 12-4 3-12 12 3z" fill="#6cb8ee"/><circle cx="50" cy="50" r="16" fill="#eaf6ff"/></svg>
+    <svg class="doodle float" style="left:760px;top:60px" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true"><g fill="none" stroke="#3cae8a" stroke-width="5"><ellipse cx="40" cy="40" rx="34" ry="13"/><ellipse cx="40" cy="40" rx="34" ry="13" transform="rotate(60 40 40)"/><ellipse cx="40" cy="40" rx="34" ry="13" transform="rotate(-60 40 40)"/></g><circle cx="40" cy="40" r="6" fill="#3cae8a"/></svg>
+    <svg class="doodle" style="left:690px;top:700px" width="50" height="50" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 2 L31 19 L48 25 L31 31 L25 48 L19 31 L2 25 L19 19Z" fill="#f7c531"/></svg>
+    <svg class="doodle" style="right:90px;top:520px" width="40" height="40" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 2 L31 19 L48 25 L31 31 L25 48 L19 31 L2 25 L19 19Z" fill="#c6e56c"/></svg>
+
+    <div class="cover">
+      <div>
+        <div class="steam"><span class="c-s">S</span><span class="c-t">T</span><span class="c-e">E</span><span class="c-a">A</span><span class="c-m">M</span> <span style="font-family:var(--font);font-size:64px;color:var(--ink);letter-spacing:6px">科學營</span></div>
+        <h1>沙畫瓶</h1>
+        <div class="pills">
+          <span class="pill coral">🎨 用彩色的沙，畫一個瓶子</span>
+          <span class="pill green">🥢 一根木棒戳出圖案</span>
+          <span class="pill yellow">崇德志工社</span>
+        </div>
+      </div>
+      <div class="hero" id="hero"></div>
+    </div>
+  </section>
+
+  <!-- 2 成品 -->
+  <section class="slide" data-title="今天的成品">
+    <div class="kicker">TODAY'S MISSION</div>
+    <div><h2 class="h2">今天我們要做這個！</h2></div>
+    <div class="two" style="margin-top:34px">
+      <div class="photo" style="height:560px"><img src="images/bottles.jpg" alt="九瓶完成的彩色沙畫瓶，每瓶都有不同的層次與圖案"></div>
+      <div>
+        <p class="lead" style="margin-top:0">把一層一層的<b class="hl">彩色沙</b>倒進小玻璃瓶，再用<b class="hl">木棒</b>戳出山峰、波浪和火焰。</p>
+        <ul class="dots">
+          <li>每一瓶都是<b>獨一無二</b>的作品</li>
+          <li>配色、層次、圖案都由你決定</li>
+          <li>裝滿壓緊、塞上軟木塞就能帶回家</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 材料 -->
+  <section class="slide" data-title="材料">
+    <div class="kicker">MATERIALS</div>
+    <div><h2 class="h2">我們的材料</h2></div>
+    <div class="mats">
+      <div class="mat card">
+        <div class="ill" id="mat-bottle"></div>
+        <h3>玻璃瓶＋軟木塞</h3>
+        <p>透明的小瓶子，<br>從外面就看得到每一層沙。</p>
+        <span class="tag">玻璃要輕拿輕放</span>
+      </div>
+      <div class="mat card">
+        <div class="ill">
+          <svg width="280" height="250" viewBox="0 0 280 250" aria-hidden="true" id="sandpiles"></svg>
+        </div>
+        <h3>彩色沙</h3>
+        <p>顆粒細細的彩色沙，<br>有紅、橘、黃、綠、藍、紫、黑、白……</p>
+        <span class="tag">一次舀一點點就好</span>
+      </div>
+      <div class="mat card">
+        <div class="ill">
+          <svg width="300" height="240" viewBox="0 0 300 240" aria-hidden="true">
+            <defs><linearGradient id="woodg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c08a"/><stop offset="1" stop-color="#c48c4e"/></linearGradient></defs>
+            <g transform="rotate(-28 150 120)">
+              <rect x="20" y="112" width="260" height="16" rx="8" fill="url(#woodg)"/>
+              <line x1="40" y1="117" x2="260" y2="117" stroke="#f6dcb4" stroke-width="2" stroke-linecap="round"/>
+            </g>
+            <g font-family="Baloo 2, sans-serif" font-weight="700" fill="#1f4f8f" font-size="24">
+              <text x="70" y="225">長 10 cm</text>
+              <text x="190" y="52">Ø 3 mm</text>
+            </g>
+            <path d="M188 60 Q 180 80 196 92" stroke="#f0644f" stroke-width="3" fill="none" stroke-dasharray="5 5"/>
+          </svg>
+        </div>
+        <h3>原木棒</h3>
+        <p>直徑 3mm × 長 10cm，<br>我們的「沙畫筆」，用來戳沙。</p>
+        <span class="tag">只戳沙，不戳人</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 戳 -->
+  <section class="slide" data-title="秘密武器：戳">
+    <div class="kicker">THE SECRET MOVE</div>
+    <div><h2 class="h2">秘密武器：用木棒「戳」</h2></div>
+    <div class="poke">
+      <div class="poke-demo">
+        <div><div id="poke-before"></div><div class="cap">① 先倒好一層層的沙</div></div>
+        <div class="arrow">➜</div>
+        <div><div id="poke-after"></div><div class="cap">② 貼著瓶壁往下戳</div></div>
+      </div>
+      <div>
+        <ul class="dots" style="margin-top:0">
+          <li>木棒<b>貼著玻璃</b>，從沙的表面往下插</li>
+          <li>上面的顏色會被<b class="hl">帶到下面</b>，變成尖尖的山峰</li>
+          <li>戳得深 → 尖角長；戳得淺 → 小波浪</li>
+          <li>戳完再倒下一層，圖案就被<b>「封」</b>在裡面了</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 步驟 -->
+  <section class="slide" data-title="製作步驟">
+    <div class="kicker">STEP BY STEP</div>
+    <div><h2 class="h2">製作步驟</h2></div>
+    <div class="steps">
+      <div class="step card"><div class="num" style="background:var(--blue)">1</div><div><h3>想好配色</h3><p>選 3～5 個顏色，想想你要做海洋、夕陽，還是彩虹？</p></div></div>
+      <div class="step card"><div class="num" style="background:var(--yellow)">2</div><div><h3>倒第一層</h3><p>慢慢倒進瓶底，薄薄一層就好，倒太多會蓋住圖案。</p></div></div>
+      <div class="step card"><div class="num" style="background:var(--coral)">3</div><div><h3>一層一層疊</h3><p>換顏色繼續倒，把瓶子微微傾斜，可以倒出斜斜的波浪。</p></div></div>
+      <div class="step card"><div class="num" style="background:var(--green)">4</div><div><h3>用木棒戳</h3><p>木棒貼著瓶壁往下戳，戳出山峰、火焰或花朵。</p></div></div>
+      <div class="step card"><div class="num" style="background:var(--sky)">5</div><div><h3>裝滿壓緊</h3><p>沙一定要裝到最滿，輕輕壓實，搖晃時才不會混色。</p></div></div>
+      <div class="step card"><div class="num" style="background:var(--purple)">6</div><div><h3>塞上軟木塞</h3><p>用力塞緊，完成！幫你的作品取個名字吧。</p></div></div>
+    </div>
+  </section>
+
+  <!-- 6 圖案 -->
+  <section class="slide" data-title="圖案靈感">
+    <div class="kicker">IDEAS</div>
+    <div><h2 class="h2">可以做出哪些圖案？</h2></div>
+    <div class="patterns">
+      <div class="pat"><div id="pat-1"></div><h3>彩虹條紋</h3><p>瓶子放正，<br>一層一層平平倒</p></div>
+      <div class="pat"><div id="pat-2"></div><h3>海浪</h3><p>倒的時候<br>把瓶子左右傾斜</p></div>
+      <div class="pat"><div id="pat-3"></div><h3>山峰火焰</h3><p>倒好幾層後<br>用木棒往下戳</p></div>
+      <div class="pat"><div id="pat-4"></div><h3>星空混色</h3><p>兩種顏色一起倒，<br>變成細細的花紋</p></div>
+    </div>
+  </section>
+
+  <!-- 8 STEAM -->
+  <section class="slide" data-title="沙畫瓶裡的 STEAM">
+    <div class="kicker">WHERE'S THE STEAM?</div>
+    <div><h2 class="h2">沙畫瓶裡的 <span class="steam" style="font-size:66px"><span class="c-s">S</span><span class="c-t">T</span><span class="c-e">E</span><span class="c-a">A</span><span class="c-m">M</span></span></h2></div>
+    <div class="letters">
+      <div class="letter card"><div class="L c-s">S</div><div class="en">Science 科學</div><h3>沙會自己堆</h3><p>沙粒之間有摩擦力，倒下去會堆成一座小山，不會像水一樣流平。</p></div>
+      <div class="letter card"><div class="L c-t">T</div><div class="en">Technology 技術</div><h3>工具的力量</h3><p>一根 3mm 的細木棒，就能精準地把沙推到想要的位置。</p></div>
+      <div class="letter card"><div class="L c-e">E</div><div class="en">Engineering 工程</div><h3>由下往上蓋</h3><p>像蓋房子一樣先規劃結構，最後壓緊裝滿，圖案才不會崩塌。</p></div>
+      <div class="letter card"><div class="L c-a">A</div><div class="en">Art 藝術</div><h3>配色與構圖</h3><p>冷色、暖色、對比色，用沙子當顏料畫一幅立體的畫。</p></div>
+      <div class="letter card"><div class="L c-m">M</div><div class="en">Math 數學</div><h3>空間與比例</h3><p>瓶子的容量有限，每一層要倒多少，才能剛好裝滿？</p></div>
+    </div>
+  </section>
+
+  <!-- 9 提醒 -->
+  <section class="slide" data-title="小提醒">
+    <div class="kicker">BE CAREFUL</div>
+    <div><h2 class="h2">動手前的小提醒</h2></div>
+    <div class="safety">
+      <div class="safe card"><div class="ico" style="background:#ffe3de">🌬️</div><div><h3>不要對沙子吹氣</h3><p>沙子很細，會飛進眼睛和鼻子。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#fff3c4">🥢</div><div><h3>木棒只用來戳沙</h3><p>拿木棒時不揮舞、不對著別人。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#dff3e4">🧪</div><div><h3>玻璃瓶輕拿輕放</h3><p>放在桌子中間，不要放在桌邊。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#dceefe">🥄</div><div><h3>一次只倒一點點</h3><p>慢慢來，倒錯也沒關係，舉手問志工哥哥姐姐！</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#efe4fb">🧼</div><div><h3>沙子不放進嘴巴</h3><p>做完記得洗手。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#ffe3de">🧹</div><div><h3>撒出來的沙一起收</h3><p>倒回原本的顏色盒，大家才有得用。</p></div></div>
+    </div>
+  </section>
+
+  <!-- 10 結尾 -->
+  <section class="slide end" data-title="開始創作">
+    <div id="end-bottles" style="display:flex;gap:26px;align-items:flex-end;margin-bottom:26px"></div>
+    <h1>開始創作吧！</h1>
+    <div style="display:flex;gap:18px;margin-top:30px;justify-content:center">
+      <span class="pill blue">做完幫作品取個名字</span>
+      <span class="pill yellow">和大家分享你的設計 ✨</span>
+    </div>
+  </section>
+
+  <!-- 10 分組挑戰：QR Code -->
+  <section class="slide" data-title="分組大挑戰">
+    <div class="head-row">
+      <div>
+        <div class="kicker">TEAM CHALLENGE</div>
+        <div><h2 class="h2">數位沙畫瓶：分組大挑戰</h2></div>
+      </div>
+      <div class="netstat" data-netstat><i></i><span>連線中…</span></div>
+    </div>
+    <div class="howto">
+      <span class="pill coral">① 掃你們這組的 QR Code</span>
+      <span class="pill green">② 全組一起倒沙、戳沙</span>
+      <span class="pill blue">③ 幫瓶子取個名字</span>
+    </div>
+    <div class="groups" id="qr-groups"></div>
+  </section>
+
+  <!-- 11 分組作品（即時） -->
+  <section class="slide" data-title="各組作品">
+    <div class="head-row">
+      <div>
+        <div class="kicker">LIVE</div>
+        <div><h2 class="h2">各組的沙畫瓶</h2></div>
+      </div>
+      <div class="netstat" data-netstat><i></i><span>連線中…</span><button class="btn tiny" id="newRoom" title="清空四組，產生新的 QR Code">開新的一場</button></div>
+    </div>
+    <div class="groups" id="live-groups" style="margin-top:22px"></div>
+  </section>
+
+  <!-- 角落：鼠叮吱吱 -->
+  <div class="mascot">
+    <img src="images/squirrel.png" alt="鼠叮吱吱">
+    <div class="badge">NTUST<span class="x">×</span>STEAM</div>
+    <div class="club"><img src="images/cdvc-logo.png" alt="崇德志工社 logo">崇德志工社</div>
+  </div>
+
+  <div class="nav">
+    <button id="prev" aria-label="上一頁">‹</button>
+    <div class="count" id="count">1 / 10</div>
+    <button id="next" aria-label="下一頁">›</button>
+  </div>
+  <div class="progress" id="progress"></div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="sandcore.js"></script>
+<script>
+/* ---------- 版面縮放 ---------- */
+const stage = document.getElementById('stage');
+function fit(){
+  const s = Math.min(innerWidth/1600, innerHeight/900);
+  stage.style.transform = `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- 換頁 ---------- */
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+function go(i){
+  cur = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,k)=>s.classList.toggle('active', k===cur));
+  document.getElementById('count').textContent = `${cur+1} / ${slides.length}`;
+  document.getElementById('progress').style.width = `${(cur+1)/slides.length*100}%`;
+  history.replaceState(null,'','#'+(cur+1));
+}
+document.getElementById('prev').onclick = ()=>go(cur-1);
+document.getElementById('next').onclick = ()=>go(cur+1);
+addEventListener('keydown', e=>{
+  if (['ArrowRight','PageDown',' '].includes(e.key)) { e.preventDefault(); go(cur+1); }
+  else if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); go(cur-1); }
+  else if (e.key==='Home') go(0);
+  else if (e.key==='End') go(slides.length-1);
+  else if (e.key==='f' || e.key==='F') {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.();
+  }
+});
+go((parseInt(location.hash.slice(1))||1)-1);
+
+/* ---------- 沙瓶插圖 ---------- */
+const PAL = {red:'#e8503a',orange:'#f39a2b',yellow:'#f6d33c',green:'#3cae5a',blue:'#2f86d6',sky:'#6cc3ea',purple:'#8a5cc7',pink:'#f48fb1',white:'#f7f3ea',black:'#3a3430',peach:'#f8b892',teal:'#2bb3a3'};
+let uid = 0;
+// 依照「邊界函式」產生一個沙瓶 SVG
+function bottle(colors, boundary, {w=150, fill=0.08}={}){
+  const id = 'b'+(uid++);
+  const W=100, top=62+fill*0, bot=212;
+  const n = colors.length;
+  const N = 40;
+  let layers = '';
+  const yAt = (i,x)=> i===0 ? top : (i===n ? 222 : boundary(i, x, top + (bot-top)*i/n, (bot-top)/n));
+  for (let i=0;i<n;i++){
+    let pts=[];
+    for (let k=0;k<=N;k++){ const x=k/N*W; pts.push(`${x.toFixed(1)},${yAt(i,x).toFixed(1)}`); }
+    for (let k=N;k>=0;k--){ const x=k/N*W; pts.push(`${x.toFixed(1)},${yAt(i+1,x).toFixed(1)}`); }
+    layers += `<polygon points="${pts.join(' ')}" fill="${colors[i]}"/>`;
+  }
+  const h = w*2.2;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 100 220" aria-hidden="true">
+  <defs>
+    <clipPath id="${id}c"><rect x="13" y="52" width="74" height="162" rx="12"/></clipPath>
+    <filter id="${id}n" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="${uid}" result="t"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.25" in="t"/>
+    </filter>
+    <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+  </defs>
+  <g clip-path="url(#${id}c)">${layers}<rect x="0" y="0" width="100" height="220" filter="url(#${id}n)" opacity=".35"/></g>
+  <rect x="10" y="48" width="80" height="168" rx="14" fill="url(#${id}g)" stroke="#9fc4dc" stroke-width="2.5" fill-opacity="1"/>
+  <rect x="27" y="30" width="46" height="22" rx="4" fill="#eaf6fd" stroke="#9fc4dc" stroke-width="2.5"/>
+  <rect x="22" y="26" width="56" height="10" rx="5" fill="#f4fbff" stroke="#9fc4dc" stroke-width="2.5"/>
+  <path d="M29 4 h42 l-3 30 h-36z" fill="#d6a76b" stroke="#b5814a" stroke-width="2"/>
+  <ellipse cx="50" cy="5" rx="21" ry="4" fill="#e6bd86" stroke="#b5814a" stroke-width="2"/>
+  <g fill="#b5814a" opacity=".55"><circle cx="40" cy="14" r="1.4"/><circle cx="56" cy="20" r="1.2"/><circle cx="47" cy="26" r="1.5"/><circle cx="62" cy="11" r="1.1"/></g>
+  <rect x="16" y="60" width="5" height="140" rx="2.5" fill="#fff" opacity=".45"/>
+</svg>`;
+}
+const flat = (i,x,base)=> base;
+const tilt = (i,x,base,h)=> base + (x-50)*0.08*(i%2?1:-1);
+const wave = (i,x,base,h)=> base + Math.sin(x/100*Math.PI*2*1.2 + i*1.7)*h*0.45;
+const peaks = (i,x,base,h)=>{
+  let d = Math.sin(x/100*Math.PI*2 + i)*h*0.08;
+  [20,50,80].forEach((p,j)=>{ const t = 1-Math.abs(x-p)/11; if(t>0) d += t*h*(j===1?1.6:1.2); });
+  return base + d;
+};
+const marble = (i,x,base,h)=> base + Math.sin(x/9 + i*2.3)*h*0.6 + Math.sin(x/4.3+i)*h*0.25;
+
+const rainbow = [PAL.red,PAL.orange,PAL.yellow,PAL.green,PAL.blue,PAL.purple,PAL.pink];
+const ocean   = [PAL.white,PAL.sky,PAL.blue,PAL.teal,PAL.sky,PAL.blue,PAL.peach];
+const fire    = [PAL.black,PAL.orange,PAL.white,PAL.orange,PAL.red,PAL.black];
+const galaxy  = [PAL.purple,PAL.blue,PAL.pink,PAL.purple,PAL.sky,PAL.yellow,PAL.purple,PAL.blue];
+
+document.getElementById('hero').innerHTML =
+  `<div class="b float" style="left:20px;top:250px;--r:-6deg">${bottle(ocean,wave,{w:150})}</div>
+   <div class="b float" style="left:200px;top:120px;animation-delay:-1.3s">${bottle(rainbow,wave,{w:210})}</div>
+   <div class="b float" style="left:440px;top:260px;--r:6deg;animation-delay:-2.4s">${bottle(fire,peaks,{w:150})}</div>`;
+document.getElementById('mat-bottle').innerHTML = bottle([], flat, {w:120});
+document.getElementById('poke-before').innerHTML = bottle([PAL.green,PAL.purple,PAL.sky,PAL.black,PAL.blue,PAL.peach], flat, {w:190});
+document.getElementById('poke-after').innerHTML  = bottle([PAL.green,PAL.purple,PAL.sky,PAL.black,PAL.blue,PAL.peach], peaks, {w:190});
+document.getElementById('pat-1').innerHTML = bottle(rainbow, flat, {w:150});
+document.getElementById('pat-2').innerHTML = bottle(ocean, wave, {w:150});
+document.getElementById('pat-3').innerHTML = bottle(fire, peaks, {w:150});
+document.getElementById('pat-4').innerHTML = bottle(galaxy, marble, {w:150});
+document.getElementById('end-bottles').innerHTML =
+  [ [rainbow,tilt],[ocean,wave],[fire,peaks],[galaxy,marble],[[PAL.green,PAL.yellow,PAL.red,PAL.blue,PAL.pink,PAL.white,PAL.black],wave] ]
+  .map(([c,f],i)=>`<div class="float" style="animation-delay:${-i*0.7}s">${bottle(c,f,{w:i===2?130:105})}</div>`).join('');
+
+// 材料頁：沙堆
+(function(){
+  const svg = document.getElementById('sandpiles');
+  const cols = [PAL.red,PAL.yellow,PAL.blue,PAL.green,PAL.purple,PAL.orange];
+  let s = `<defs><filter id="pilen"><feTurbulence type="fractalNoise" baseFrequency="1.5" result="t"/><feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.2"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs>`;
+  const pos = [[60,120],[140,110],[220,120],[95,215],[185,215],[140,165]];
+  pos.forEach(([x,y],i)=>{
+    const p = `M${x-52} ${y} Q ${x-20} ${y-70} ${x} ${y-72} Q ${x+20} ${y-70} ${x+52} ${y} Z`;
+    s += `<path d="${p}" fill="${cols[i]}"/><path d="${p}" fill="#000" filter="url(#pilen)" opacity=".3"/>`;
+  });
+  svg.innerHTML = s;
+})();
+
+/* ---------- 分組數位沙畫瓶（這個頁面是主畫面） ---------- */
+(function(){
+  const SC = window.SandCore;
+  const params = new URLSearchParams(location.search);
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  let room = params.get('room');
+  if (!SC.validRoom(room)) {
+    try { room = localStorage.getItem('sandbottle-room'); } catch (e) {}
+    if (!SC.validRoom(room)) { room = newId(); try { localStorage.setItem('sandbottle-room', room); } catch (e) {} }
+  }
+  const groupURL = n => new URL(`group.html?room=${room}&g=${n}`, location.href).href;
+  const qrSVG = (text) => {
+    if (!window.qrcode) return '<div style="font-size:16px;color:#999;padding:20px">QR Code 載入失敗</div>';
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  };
+
+  const state = SC.GROUPS.map(() => ({ grid: SC.newGrid(), name: '', ack: {}, dirty: false }));
+
+  // 第 10 頁：QR Code
+  document.getElementById('qr-groups').innerHTML = SC.GROUPS.map(G => `
+    <div class="card gcard" style="--gc:${G.color}">
+      <div class="gtag">${G.label}</div>
+      <a class="qr" href="${groupURL(G.n)}" target="_blank" rel="noopener">${qrSVG(groupURL(G.n))}</a>
+      <div class="glink">掃我加入 ${G.label}</div>
+    </div>`).join('');
+
+  // 第 11 頁：即時作品
+  document.getElementById('live-groups').innerHTML = SC.GROUPS.map((G, i) => `
+    <div class="card gcard" style="--gc:${G.color};padding-top:16px">
+      <div class="gtag" style="font-size:24px;padding:4px 20px">${G.label}</div>
+      <canvas class="live" id="live-${i}"></canvas>
+      <div class="gname empty" id="gname-${i}">還沒取名字</div>
+      <div class="gfoot">
+        <a class="qr" href="${groupURL(G.n)}" target="_blank" rel="noopener">${qrSVG(groupURL(G.n))}</a>
+        <button class="btn tiny" data-clear="${i}">倒掉重來</button>
+      </div>
+    </div>`).join('');
+
+  function showName(i){
+    const el = document.getElementById('gname-' + i), nm = state[i].name;
+    el.textContent = nm ? `「${nm}」` : '還沒取名字';
+    el.classList.toggle('empty', !nm);
+  }
+
+  document.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.clear;
+    if (!confirm(`確定要把${SC.GROUPS[i].label}的瓶子倒掉重來嗎？`)) return;
+    SC.apply(state[i].grid, { t: 'clr' }); state[i].name = ''; state[i].dirty = true; showName(i);
+  });
+  document.getElementById('newRoom').onclick = () => {
+    if (!confirm('開新的一場：四組都會清空，QR Code 也會換新的。確定嗎？')) return;
+    try { localStorage.setItem('sandbottle-room', newId()); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.delete('room'); u.hash = '#' + (cur + 1);
+    location.href = u.href;
+  };
+
+  // 連線狀態
+  const stats = document.querySelectorAll('[data-netstat]');
+  function setNet(cls, text){ stats.forEach(s => { s.classList.remove('ok','bad'); if (cls) s.classList.add(cls); s.querySelector('span').textContent = text; }); }
+
+  const client = SC.connect();
+  if (!client) { setNet('bad', '無法載入連線元件（需要網路）'); }
+  else {
+    let live = false;
+    client.on('connect', () => {
+      setNet('ok', '已連線，等待各組加入');
+      if (!live) {
+        // 先讀回上次保存的狀態，再開始接收各組的動作
+        client.subscribe(`${SC.topic(room, '+', 'state').replace('/g+/', '/+/')}`);
+        setTimeout(() => { live = true; client.subscribe(SC.topic(room, '+', 'in').replace('/g+/', '/+/')); }, 1500);
+      }
+    });
+    client.on('reconnect', () => setNet('', '重新連線中…'));
+    client.on('offline', () => setNet('bad', '離線了，請檢查網路'));
+    client.on('message', (topic, msg) => {
+      const m = topic.match(/\/g([1-4])\/(state|in)$/); if (!m) return;
+      const i = +m[1] - 1, kind = m[2], st = state[i];
+      let data; try { data = JSON.parse(msg.toString()); } catch (e) { return; }
+      if (kind === 'state') {
+        if (live || !data || typeof data.grid !== 'string') return;
+        st.grid = SC.decode(data.grid);
+        st.name = typeof data.name === 'string' ? data.name.slice(0, 12) : '';
+        st.ack = (data.ack && typeof data.ack === 'object') ? data.ack : {};
+        showName(i);
+        return;
+      }
+      if (!live || !data) return;
+      if (data.t === 'n' && typeof data.v === 'string') { st.name = data.v.trim().slice(0, 12); showName(i); st.dirty = true; }
+      else if (data.t !== 'clr' && SC.apply(st.grid, data)) st.dirty = true;  // 學員端不能清空
+      if (typeof data.cid === 'string' && data.cid.length <= 16 && Number.isInteger(data.q)) {
+        st.ack[data.cid] = Math.max(st.ack[data.cid] || 0, data.q);
+        const keys = Object.keys(st.ack); if (keys.length > 60) delete st.ack[keys[0]];
+        st.dirty = true;
+      }
+      setNet('ok', '已連線');
+    });
+    // 定時把各組最新的瓶子廣播給手機（保留訊息：晚加入的人也看得到）
+    setInterval(() => {
+      if (!client.connected) return;
+      state.forEach((st, i) => {
+        if (!st.dirty) return; st.dirty = false;
+        client.publish(SC.topic(room, i + 1, 'state'), JSON.stringify({ v: 1, name: st.name, grid: SC.encode(st.grid), ack: st.ack }), { retain: true, qos: 1 });
+      });
+    }, 300);
+  }
+
+  const canv = SC.GROUPS.map((_, i) => document.getElementById('live-' + i));
+  const liveSlide = document.getElementById('live-groups').closest('.slide');
+  (function loop(){
+    if (slides[cur] === liveSlide) state.forEach((st, i) => SC.render(canv[i], st.grid));
+    requestAnimationFrame(loop);
+  })();
+  state.forEach((st, i) => SC.render(canv[i], st.grid));
+})();
+</script>
+</body>
+</html>

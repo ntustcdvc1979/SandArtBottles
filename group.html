@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>沙畫瓶｜分組</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Huninn&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --ink:#1f4f8f; --ink-soft:#3d5a80; --text:#2b3a4f; --yellow:#f7c531; --coral:#f0644f; --blue:#2f86d6;
+  --gc:#2f86d6;
+  --font:"Huninn","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;
+  --font-en:"Baloo 2","Huninn",system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:var(--font);color:var(--text);
+  background:radial-gradient(ellipse 300px 120px at 20% 4%,rgba(255,255,255,.95),transparent 70%),linear-gradient(180deg,#cfeafb,#eef8ff 55%,#fff8e6) fixed}
+body{display:flex;flex-direction:column;align-items:center;padding:12px 16px 20px;gap:10px;min-height:100dvh}
+header{width:100%;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title{font-size:26px;color:var(--ink);margin:0;letter-spacing:3px}
+.gpill{background:var(--gc);color:#fff;border-radius:999px;padding:6px 16px;font-size:20px;white-space:nowrap}
+.status{font-size:13px;color:var(--ink-soft);display:flex;align-items:center;gap:6px}
+.status i{width:9px;height:9px;border-radius:50%;background:#bbb;display:inline-block}
+.status.ok i{background:#3cae5a} .status.wait i{background:#f7c531}
+.name{font-size:22px;color:var(--ink);min-height:30px;text-align:center}
+.name span{border-bottom:5px solid var(--yellow)}
+main{width:100%;max-width:480px;display:flex;gap:12px;align-items:stretch}
+#sand{width:min(calc(100vw - 172px),30dvh,280px);height:auto;aspect-ratio:110/206;touch-action:none;flex:none}
+.side{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sw{aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);padding:0}
+.sw.on{outline:4px solid var(--ink);outline-offset:1px}
+.tools{display:flex;flex-direction:column;gap:8px}
+.btn{font-family:var(--font);font-size:18px;border:none;border-radius:999px;padding:10px 8px;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(31,79,143,.18)}
+.btn.on{background:var(--blue);color:#fff}
+.hint{font-size:14px;color:var(--ink-soft);line-height:1.5;margin:0}
+.naming{width:100%;max-width:480px;display:flex;gap:8px}
+.naming input{flex:1;min-width:0;font-family:var(--font);font-size:18px;border:3px solid #fff;border-radius:999px;padding:10px 16px;box-shadow:0 3px 10px rgba(31,79,143,.12);color:var(--ink)}
+.naming button{background:var(--gc);color:#fff}
+footer{width:100%;max-width:480px;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:auto;padding-top:6px;font-family:var(--font-en);font-weight:800;color:var(--ink);font-size:14px;flex-wrap:wrap}
+footer img{height:34px;width:auto}
+footer .club{font-family:var(--font);font-weight:400}
+.err{max-width:420px;text-align:center;font-size:20px;color:var(--ink);margin-top:30vh;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="title">沙畫瓶</h1>
+  <div class="status wait" id="status"><i></i><span>連線中…</span></div>
+  <div class="gpill" id="gpill">第 ? 組</div>
+</header>
+<div class="name" id="name"></div>
+<main>
+  <canvas id="sand" aria-label="我們這組的沙畫瓶"></canvas>
+  <div class="side">
+    <div class="swatches" id="swatches"></div>
+    <div class="tools">
+      <button class="btn on" data-mode="pour">⏳ 倒沙</button>
+      <button class="btn" data-mode="poke">🥢 用木棒戳</button>
+    </div>
+    <p class="hint" id="hint">在瓶子上按住，沙子就會倒下去。</p>
+  </div>
+</main>
+<form class="naming" id="naming">
+  <input id="nameInput" maxlength="12" placeholder="幫這組的瓶子取個名字" autocomplete="off">
+  <button class="btn" type="submit">送出</button>
+</form>
+<footer>
+  <img src="images/squirrel.png" alt="鼠叮吱吱">NTUST × STEAM
+  <img src="images/cdvc-logo.png" alt="崇德志工社 logo"><span class="club">崇德志工社</span>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="sandcore.js"></script>
+<script>
+(function(){
+  const SC = window.SandCore;
+  const q = new URLSearchParams(location.search);
+  const room = q.get('room'), gn = parseInt(q.get('g'));
+  const grp = SC.GROUPS.find(x => x.n === gn);
+  if (!SC.validRoom(room) || !grp) {
+    document.body.innerHTML = '<p class="err">找不到組別 😢<br>請再掃一次簡報上的 QR Code。</p>';
+    return;
+  }
+  document.documentElement.style.setProperty('--gc', grp.color);
+  document.getElementById('gpill').textContent = grp.label;
+  document.title = `沙畫瓶｜${grp.label}`;
+
+  const cv = document.getElementById('sand');
+  const cid = Math.random().toString(36).slice(2, 10);
+  let seq = 0, pending = [], grid = SC.newGrid(), color = 7, mode = 'pour';
+  let lastSnap = 0, connected = false;
+
+  // 顏色
+  const sw = document.getElementById('swatches');
+  SC.COLS.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.className = 'sw' + (i + 1 === color ? ' on' : ''); b.style.background = c; b.setAttribute('aria-label', '顏色 ' + (i + 1));
+    b.onclick = () => { color = i + 1; [...sw.children].forEach((e, k) => e.classList.toggle('on', k === i)); };
+    sw.appendChild(b);
+  });
+  const hint = document.getElementById('hint');
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(e => e.classList.toggle('on', e === b));
+    hint.textContent = mode === 'pour' ? '在瓶子上按住，沙子就會倒下去。' : '在沙裡點一下或往下拖，點得越深戳得越深。';
+  });
+
+  function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+
+  // 連線
+  const client = SC.connect();
+  const st = document.getElementById('status');
+  function setStatus(){
+    const fresh = Date.now() - lastSnap < 8000;
+    st.className = 'status ' + (connected && lastSnap ? 'ok' : 'wait');
+    st.querySelector('span').textContent = !connected ? '連線中…' : (lastSnap ? '已連線' : '等待主畫面…');
+  }
+  setInterval(setStatus, 1000);
+  if (client) {
+    client.on('connect', () => { connected = true; client.subscribe(SC.topic(room, gn, 'state')); setStatus(); });
+    client.on('close', () => { connected = false; setStatus(); });
+    client.on('message', (t, msg) => {
+      let snap; try { snap = JSON.parse(msg.toString()); } catch (e) { return; }
+      if (!snap || typeof snap.grid !== 'string') return;
+      lastSnap = Date.now();
+      const acked = (snap.ack && snap.ack[cid]) || 0;
+      pending = pending.filter(p => p.q > acked);
+      grid = SC.decode(snap.grid);
+      pending.forEach(p => SC.apply(grid, p));
+      const nm = typeof snap.name === 'string' ? snap.name : '';
+      const nEl = document.getElementById('name');
+      nEl.innerHTML = ''; if (nm) { const s = document.createElement('span'); s.textContent = `「${nm}」`; nEl.appendChild(s); }
+      setStatus();
+    });
+  } else { st.querySelector('span').textContent = '無法連線'; }
+
+  function send(ev, local = true){
+    ev.cid = cid; ev.q = ++seq;
+    if (local) { pending.push(ev); if (pending.length > 600) pending.shift(); SC.apply(grid, ev); }
+    if (client) client.publish(SC.topic(room, gn, 'in'), JSON.stringify(ev), { qos: 1 });
+  }
+
+  document.getElementById('naming').onsubmit = e => {
+    e.preventDefault();
+    const inp = document.getElementById('nameInput'), v = inp.value.trim().slice(0, 12);
+    if (!v) return;
+    send({ t: 'n', v }, false); inp.value = ''; inp.blur(); toast('名字送出囉！');
+  };
+
+  // 操作
+  let down = false, gx = 0, gy = 0, lastPoke = null, pourTimer = null;
+  const particles = [];
+  function pos(e){ const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * SC.GW), Math.floor((e.clientY - r.top) / r.height * SC.GH)]; }
+  function pourTick(){
+    if (!down || mode !== 'pour') return;
+    const x = Math.max(SC.L, Math.min(SC.R, gx));
+    send({ t: 'p', x, c: color, n: 16, s: (Math.random() * 4294967295) >>> 0 });
+    for (let i = 0; i < 6; i++) particles.push({ x: x + (Math.random() - .5) * 4, y: SC.TOP - 4 - Math.random() * 6, v: Math.random() * 1.5, c: color });
+  }
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); down = true; cv.setPointerCapture(e.pointerId); [gx, gy] = pos(e);
+    if (mode === 'pour') { pourTick(); pourTimer = setInterval(pourTick, 110); }
+    else { send({ t: 'k', x: gx, y: Math.max(SC.TOP, Math.min(SC.BOT, gy)) }); lastPoke = [gx, gy]; stick = { x: gx, y: gy, t: 22 }; }
+  });
+  cv.addEventListener('pointermove', e => {
+    [gx, gy] = pos(e);
+    if (down && mode === 'poke' && lastPoke && Math.abs(gx - lastPoke[0]) + Math.abs(gy - lastPoke[1]) >= 3) {
+      if (gx >= SC.L && gx <= SC.R) send({ t: 'k', x: gx, y: Math.max(SC.TOP, Math.min(SC.BOT, gy)) });
+      lastPoke = [gx, gy]; stick = { x: gx, y: gy, t: 22 };
+    }
+  });
+  const up = () => { down = false; lastPoke = null; clearInterval(pourTimer); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+
+  let stick = null;
+  function frame(){
+    SC.render(cv, grid, { cork: false });
+    const ctx = cv.getContext('2d'), S = SC.S;
+    // 掉落中的沙粒（只是動畫）
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.v += 0.6; p.y += p.v;
+      const xi = Math.round(p.x);
+      if (p.y >= SC.surfaceAt(grid, Math.max(SC.L, Math.min(SC.R, xi))) - 1) { particles.splice(i, 1); continue; }
+      ctx.fillStyle = SC.COLS[p.c - 1]; ctx.fillRect(xi * S, p.y * S, S, S);
+    }
+    if (down && mode === 'pour') {
+      const x = Math.max(SC.L, Math.min(SC.R, gx));
+      ctx.fillStyle = SC.COLS[color - 1]; ctx.globalAlpha = .85;
+      ctx.beginPath(); ctx.moveTo(x * S - 16, (SC.TOP - 30) * S); ctx.lineTo(x * S + 16, (SC.TOP - 30) * S); ctx.lineTo(x * S + 4, (SC.TOP - 18) * S); ctx.lineTo(x * S - 4, (SC.TOP - 18) * S); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (stick) {
+      const x = stick.x * S + 1, y = Math.min(stick.y, SC.BOT) * S;
+      ctx.globalAlpha = Math.min(1, stick.t / 10); ctx.fillStyle = '#d6a46a'; ctx.strokeStyle = '#a8743c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(x - 5, y - 300, 10, 300, 5); ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+      if (--stick.t <= 0) stick = null;
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+</script>
+</body>
+</html>
