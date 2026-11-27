@@ -46,13 +46,19 @@ footer .club{font-family:var(--font);font-weight:400}
 .err{max-width:420px;text-align:center;font-size:20px;color:var(--ink);margin-top:30vh;line-height:1.6}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:8px 18px;font-size:16px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.show{opacity:1}
+.gpill{text-decoration:none}
+.gpill small{font-size:13px;opacity:.85;margin-left:4px;border-left:1px solid rgba(255,255,255,.6);padding-left:6px}
+.pick{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:stretch;gap:16px;margin-top:8vh;text-align:center}
+.pick-sub{font-size:22px;color:var(--ink-soft);margin:0 0 6px}
+.pick-btn{display:block;background:var(--gc);color:#fff;text-decoration:none;font-size:30px;padding:18px;border-radius:24px;box-shadow:0 5px 0 rgba(0,0,0,.12);letter-spacing:2px}
+.pick-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
 </style>
 </head>
 <body>
 <header>
   <h1 class="title">沙畫瓶</h1>
   <div class="status wait" id="status"><i></i><span>連線中…</span></div>
-  <div class="gpill" id="gpill">第 ? 組</div>
+  <a class="gpill" id="gpill">第 ? 組</a>
 </header>
 <div class="name" id="name"></div>
 <main>
@@ -72,7 +78,7 @@ footer .club{font-family:var(--font);font-weight:400}
 </form>
 <footer>
   <img src="images/squirrel.png" alt="鼠叮吱吱">NTUST × STEAM
-  <img src="images/cdvc-logo.png" alt="崇德志工社 logo"><span class="club">崇德志工社</span>
+  <img src="images/cdvc-logo.png" alt="台科大崇德志工社 logo"><span class="club">台科大崇德志工社</span>
 </footer>
 <div class="toast" id="toast"></div>
 
@@ -84,12 +90,25 @@ footer .club{font-family:var(--font);font-weight:400}
   const q = new URLSearchParams(location.search);
   const room = q.get('room'), gn = parseInt(q.get('g'));
   const grp = SC.GROUPS.find(x => x.n === gn);
-  if (!SC.validRoom(room) || !grp) {
-    document.body.innerHTML = '<p class="err">找不到組別 😢<br>請再掃一次簡報上的 QR Code。</p>';
+  if (!SC.validRoom(room)) {
+    document.body.innerHTML = '<p class="err">連結不完整 😢<br>請再掃一次簡報上的 QR Code。</p>';
+    return;
+  }
+  if (!grp) {
+    // 選組別
+    const footer = document.querySelector('footer').outerHTML;
+    document.body.innerHTML = `
+      <div class="pick">
+        <h1 class="title" style="font-size:40px">沙畫瓶</h1>
+        <p class="pick-sub">選擇你們的組別</p>
+        ${SC.GROUPS.map(G => `<a class="pick-btn" style="--gc:${G.color}" href="?room=${room}&g=${G.n}">${G.label}</a>`).join('')}
+      </div>${footer}`;
     return;
   }
   document.documentElement.style.setProperty('--gc', grp.color);
-  document.getElementById('gpill').textContent = grp.label;
+  const gp = document.getElementById('gpill');
+  gp.innerHTML = `${grp.label} <small>換組</small>`;
+  gp.href = `?room=${room}`;
   document.title = `沙畫瓶｜${grp.label}`;
 
   const cv = document.getElementById('sand');

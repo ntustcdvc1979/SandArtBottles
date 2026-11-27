@@ -167,7 +167,7 @@
     if (!window.mqtt) return null;
     return mqtt.connect(BROKER, {
       clientId: 'sb_' + Math.random().toString(36).slice(2, 12),
-      reconnectPeriod: 2000, connectTimeout: 10000, clean: true,
+      reconnectPeriod: 2000, connectTimeout: 20000, clean: true,
     });
   }
   const topic = (room, g, kind) => `${TOPIC_ROOT}/${room}/g${g}/${kind}`;

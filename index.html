@@ -124,8 +124,17 @@ b.hl{color:var(--coral)}
 .live{display:block;height:370px;width:auto;aspect-ratio:110/206;margin-top:8px}
 .gname{font-size:32px;color:var(--ink);margin-top:6px;min-height:44px;text-align:center}
 .gname.empty{color:#9aaabb;font-size:24px}
-.gfoot{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto}
-.gfoot .qr{width:64px;height:64px;padding:4px;border-radius:8px;margin:0}
+.gfoot{display:flex;align-items:center;justify-content:center;width:100%;margin-top:auto}
+.join{display:grid;grid-template-columns:auto 1fr;gap:70px;align-items:center;flex:1;margin-top:10px}
+.join-qr{display:flex;flex-direction:column;align-items:center;padding:26px}
+.join-qr .qr{width:440px;height:440px;margin:0;padding:14px}
+.join-cap{font-size:26px;color:var(--ink-soft);margin-top:12px}
+.join-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}
+.join-steps li{display:flex;align-items:center;gap:20px;font-size:36px;color:var(--ink)}
+.join-steps .num{width:60px;height:60px;font-size:34px}
+.chips{display:flex;gap:14px;margin-top:36px;flex-wrap:wrap}
+.live-side{display:flex;align-items:center;gap:18px}
+.qr.mini{width:96px;height:96px;padding:5px;border-radius:10px;margin:0}
 .btn{font-family:var(--font);border:none;border-radius:999px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(31,79,143,.18)}
 .btn.tiny{font-size:18px;padding:6px 16px;color:#7a8ba3}
 .btn:active{transform:translateY(2px)}
@@ -191,7 +200,6 @@ b.hl{color:var(--coral)}
         <div class="pills">
           <span class="pill coral">🎨 用彩色的沙，畫一個瓶子</span>
           <span class="pill green">🥢 一根木棒戳出圖案</span>
-          <span class="pill yellow">崇德志工社</span>
         </div>
       </div>
       <div class="hero" id="hero"></div>
@@ -303,30 +311,17 @@ b.hl{color:var(--coral)}
     </div>
   </section>
 
-  <!-- 8 STEAM -->
-  <section class="slide" data-title="沙畫瓶裡的 STEAM">
-    <div class="kicker">WHERE'S THE STEAM?</div>
-    <div><h2 class="h2">沙畫瓶裡的 <span class="steam" style="font-size:66px"><span class="c-s">S</span><span class="c-t">T</span><span class="c-e">E</span><span class="c-a">A</span><span class="c-m">M</span></span></h2></div>
-    <div class="letters">
-      <div class="letter card"><div class="L c-s">S</div><div class="en">Science 科學</div><h3>沙會自己堆</h3><p>沙粒之間有摩擦力，倒下去會堆成一座小山，不會像水一樣流平。</p></div>
-      <div class="letter card"><div class="L c-t">T</div><div class="en">Technology 技術</div><h3>工具的力量</h3><p>一根 3mm 的細木棒，就能精準地把沙推到想要的位置。</p></div>
-      <div class="letter card"><div class="L c-e">E</div><div class="en">Engineering 工程</div><h3>由下往上蓋</h3><p>像蓋房子一樣先規劃結構，最後壓緊裝滿，圖案才不會崩塌。</p></div>
-      <div class="letter card"><div class="L c-a">A</div><div class="en">Art 藝術</div><h3>配色與構圖</h3><p>冷色、暖色、對比色，用沙子當顏料畫一幅立體的畫。</p></div>
-      <div class="letter card"><div class="L c-m">M</div><div class="en">Math 數學</div><h3>空間與比例</h3><p>瓶子的容量有限，每一層要倒多少，才能剛好裝滿？</p></div>
-    </div>
-  </section>
-
   <!-- 9 提醒 -->
-  <section class="slide" data-title="小提醒">
-    <div class="kicker">BE CAREFUL</div>
-    <div><h2 class="h2">動手前的小提醒</h2></div>
+  <section class="slide" data-title="注意事項">
+    <div class="kicker">BEFORE YOU START</div>
+    <div><h2 class="h2">動手前的注意事項</h2></div>
     <div class="safety">
-      <div class="safe card"><div class="ico" style="background:#ffe3de">🌬️</div><div><h3>不要對沙子吹氣</h3><p>沙子很細，會飛進眼睛和鼻子。</p></div></div>
-      <div class="safe card"><div class="ico" style="background:#fff3c4">🥢</div><div><h3>木棒只用來戳沙</h3><p>拿木棒時不揮舞、不對著別人。</p></div></div>
-      <div class="safe card"><div class="ico" style="background:#dff3e4">🧪</div><div><h3>玻璃瓶輕拿輕放</h3><p>放在桌子中間，不要放在桌邊。</p></div></div>
-      <div class="safe card"><div class="ico" style="background:#dceefe">🥄</div><div><h3>一次只倒一點點</h3><p>慢慢來，倒錯也沒關係，舉手問志工哥哥姐姐！</p></div></div>
-      <div class="safe card"><div class="ico" style="background:#efe4fb">🧼</div><div><h3>沙子不放進嘴巴</h3><p>做完記得洗手。</p></div></div>
-      <div class="safe card"><div class="ico" style="background:#ffe3de">🧹</div><div><h3>撒出來的沙一起收</h3><p>倒回原本的顏色盒，大家才有得用。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#dceefe">✏️</div><div><h3>先構圖，再下手</h3><p>沙倒進去就拿不出來。先想好主題和顏色順序，每層要多厚。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#fff3c4">⚖️</div><div><h3>少量多次</h3><p>每次倒薄薄一層，層次才清楚；太厚的一層會把圖案吃掉。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#ffe3de">🌬️</div><div><h3>動作放輕，別吹沙</h3><p>細沙容易揚起，對眼睛和呼吸道都不好；有過敏或氣喘的人可以戴口罩。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#dff3e4">🧪</div><div><h3>玻璃瓶小心使用</h3><p>瓶口很薄，戳沙時別用力撬。萬一破了不要徒手撿，請志工處理。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#efe4fb">🥢</div><div><h3>木棒是工具不是玩具</h3><p>3mm 的木棒前端細，只拿來戳沙，不揮舞、不對著別人。</p></div></div>
+      <div class="safe card"><div class="ico" style="background:#ffe3de">🧹</div><div><h3>維護共用材料</h3><p>各色沙不要混在一起；撒出來的沙集中處理，結束後清桌面、洗手。</p></div></div>
     </div>
   </section>
 
@@ -349,12 +344,21 @@ b.hl{color:var(--coral)}
       </div>
       <div class="netstat" data-netstat><i></i><span>連線中…</span></div>
     </div>
-    <div class="howto">
-      <span class="pill coral">① 掃你們這組的 QR Code</span>
-      <span class="pill green">② 全組一起倒沙、戳沙</span>
-      <span class="pill blue">③ 幫瓶子取個名字</span>
+    <div class="join">
+      <div class="card join-qr">
+        <a class="qr" id="joinQR" target="_blank" rel="noopener"></a>
+        <div class="join-cap">用手機相機掃描</div>
+      </div>
+      <div>
+        <ol class="join-steps">
+          <li><span class="num" style="background:var(--coral)">1</span>掃描左邊的 QR Code</li>
+          <li><span class="num" style="background:var(--yellow)">2</span>選擇你們的組別</li>
+          <li><span class="num" style="background:var(--green)">3</span>全組一起倒沙、戳沙，合作完成一瓶</li>
+          <li><span class="num" style="background:var(--blue)">4</span>討論後幫瓶子取個名字</li>
+        </ol>
+        <div class="chips" id="groupChips"></div>
+      </div>
     </div>
-    <div class="groups" id="qr-groups"></div>
   </section>
 
   <!-- 11 分組作品（即時） -->
@@ -364,7 +368,10 @@ b.hl{color:var(--coral)}
         <div class="kicker">LIVE</div>
         <div><h2 class="h2">各組的沙畫瓶</h2></div>
       </div>
-      <div class="netstat" data-netstat><i></i><span>連線中…</span><button class="btn tiny" id="newRoom" title="清空四組，產生新的 QR Code">開新的一場</button></div>
+      <div class="live-side">
+        <div class="netstat" data-netstat><i></i><span>連線中…</span><button class="btn tiny" id="newRoom" title="清空四組，產生新的 QR Code">開新的一場</button></div>
+        <a class="qr mini" id="miniQR" target="_blank" rel="noopener" title="掃描加入"></a>
+      </div>
     </div>
     <div class="groups" id="live-groups" style="margin-top:22px"></div>
   </section>
@@ -373,7 +380,7 @@ b.hl{color:var(--coral)}
   <div class="mascot">
     <img src="images/squirrel.png" alt="鼠叮吱吱">
     <div class="badge">NTUST<span class="x">×</span>STEAM</div>
-    <div class="club"><img src="images/cdvc-logo.png" alt="崇德志工社 logo">崇德志工社</div>
+    <div class="club"><img src="images/cdvc-logo.png" alt="台科大崇德志工社 logo">台科大崇德志工社</div>
   </div>
 
   <div class="nav">
@@ -510,7 +517,6 @@ document.getElementById('end-bottles').innerHTML =
     try { room = localStorage.getItem('sandbottle-room'); } catch (e) {}
     if (!SC.validRoom(room)) { room = newId(); try { localStorage.setItem('sandbottle-room', room); } catch (e) {} }
   }
-  const groupURL = n => new URL(`group.html?room=${room}&g=${n}`, location.href).href;
   const qrSVG = (text) => {
     if (!window.qrcode) return '<div style="font-size:16px;color:#999;padding:20px">QR Code 載入失敗</div>';
     const q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -519,13 +525,10 @@ document.getElementById('end-bottles').innerHTML =
 
   const state = SC.GROUPS.map(() => ({ grid: SC.newGrid(), name: '', ack: {}, dirty: false }));
 
-  // 第 10 頁：QR Code
-  document.getElementById('qr-groups').innerHTML = SC.GROUPS.map(G => `
-    <div class="card gcard" style="--gc:${G.color}">
-      <div class="gtag">${G.label}</div>
-      <a class="qr" href="${groupURL(G.n)}" target="_blank" rel="noopener">${qrSVG(groupURL(G.n))}</a>
-      <div class="glink">掃我加入 ${G.label}</div>
-    </div>`).join('');
+  // 第 10 頁：一個 QR Code，進去再選組別
+  const joinURL = new URL(`group.html?room=${room}`, location.href).href;
+  for (const id of ['joinQR', 'miniQR']) { const a = document.getElementById(id); a.href = joinURL; a.innerHTML = qrSVG(joinURL); }
+  document.getElementById('groupChips').innerHTML = SC.GROUPS.map(G => `<span class="gtag" style="--gc:${G.color}">${G.label}</span>`).join('');
 
   // 第 11 頁：即時作品
   document.getElementById('live-groups').innerHTML = SC.GROUPS.map((G, i) => `
@@ -534,7 +537,6 @@ document.getElementById('end-bottles').innerHTML =
       <canvas class="live" id="live-${i}"></canvas>
       <div class="gname empty" id="gname-${i}">還沒取名字</div>
       <div class="gfoot">
-        <a class="qr" href="${groupURL(G.n)}" target="_blank" rel="noopener">${qrSVG(groupURL(G.n))}</a>
         <button class="btn tiny" data-clear="${i}">倒掉重來</button>
       </div>
     </div>`).join('');
