@@ -1,0 +1,32 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[a-z0-9]{4,16}$/)",
+        "$g": {
+          ".validate": "$g.matches(/^g[1-4]$/)",
+          "name": {
+            ".write": "$room.matches(/^[a-z0-9]{4,16}$/)",
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "events": {
+            "$e": {
+              ".write": "$room.matches(/^[a-z0-9]{4,16}$/) && !data.exists() && newData.exists()",
+              ".validate": "newData.hasChild('t')",
+              "t": { ".validate": "newData.isString() && newData.val().matches(/^(p|k|clr)$/)" },
+              "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 110" },
+              "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 206" },
+              "c": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 12" },
+              "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 24" },
+              "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4294967295" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

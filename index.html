@@ -392,7 +392,9 @@ b.hl{color:var(--coral)}
 </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="sandcore.js"></script>
 <script>
@@ -507,7 +509,7 @@ document.getElementById('end-bottles').innerHTML =
   svg.innerHTML = s;
 })();
 
-/* ---------- 分組數位沙畫瓶（這個頁面是主畫面） ---------- */
+/* ---------- 分組數位沙畫瓶（Firebase 同步） ---------- */
 (function(){
   const SC = window.SandCore;
   const params = new URLSearchParams(location.search);
@@ -523,14 +525,14 @@ document.getElementById('end-bottles').innerHTML =
     return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   };
 
-  const state = SC.GROUPS.map(() => ({ grid: SC.newGrid(), name: '', ack: {}, dirty: false }));
+  const names = SC.GROUPS.map(() => '');
 
-  // 第 10 頁：一個 QR Code，進去再選組別
+  // 第 9 頁：一個 QR Code，進去再選組別
   const joinURL = new URL(`group.html?room=${room}`, location.href).href;
   for (const id of ['joinQR', 'miniQR']) { const a = document.getElementById(id); a.href = joinURL; a.innerHTML = qrSVG(joinURL); }
   document.getElementById('groupChips').innerHTML = SC.GROUPS.map(G => `<span class="gtag" style="--gc:${G.color}">${G.label}</span>`).join('');
 
-  // 第 11 頁：即時作品
+  // 第 10 頁：即時作品
   document.getElementById('live-groups').innerHTML = SC.GROUPS.map((G, i) => `
     <div class="card gcard" style="--gc:${G.color};padding-top:16px">
       <div class="gtag" style="font-size:24px;padding:4px 20px">${G.label}</div>
@@ -542,15 +544,24 @@ document.getElementById('end-bottles').innerHTML =
     </div>`).join('');
 
   function showName(i){
-    const el = document.getElementById('gname-' + i), nm = state[i].name;
+    const el = document.getElementById('gname-' + i), nm = names[i];
     el.textContent = nm ? `「${nm}」` : '還沒取名字';
     el.classList.toggle('empty', !nm);
   }
 
+  // 連線狀態
+  const stats = document.querySelectorAll('[data-netstat]');
+  function setNet(cls, text){ stats.forEach(s => { s.classList.remove('ok','bad'); if (cls) s.classList.add(cls); s.querySelector('span').textContent = text; }); }
+
+  const db = SC.initDB();
+  const syncs = db ? SC.GROUPS.map((G, i) => new SC.GroupSync(db, room, G.n, { onName: nm => { names[i] = nm; showName(i); } })) : [];
+  if (db) SC.onConnected(db, ok => ok ? setNet('ok', '已連線') : setNet('', '連線中…'));
+  else setNet('bad', window.firebase ? '尚未設定 Firebase（firebase-config.js）' : '無法載入 Firebase（需要網路）');
+
   document.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
     const i = +b.dataset.clear;
-    if (!confirm(`確定要把${SC.GROUPS[i].label}的瓶子倒掉重來嗎？`)) return;
-    SC.apply(state[i].grid, { t: 'clr' }); state[i].name = ''; state[i].dirty = true; showName(i);
+    if (!syncs[i] || !confirm(`確定要把${SC.GROUPS[i].label}的瓶子倒掉重來嗎？`)) return;
+    syncs[i].clear();
   });
   document.getElementById('newRoom').onclick = () => {
     if (!confirm('開新的一場：四組都會清空，QR Code 也會換新的。確定嗎？')) return;
@@ -559,63 +570,15 @@ document.getElementById('end-bottles').innerHTML =
     location.href = u.href;
   };
 
-  // 連線狀態
-  const stats = document.querySelectorAll('[data-netstat]');
-  function setNet(cls, text){ stats.forEach(s => { s.classList.remove('ok','bad'); if (cls) s.classList.add(cls); s.querySelector('span').textContent = text; }); }
-
-  const client = SC.connect();
-  if (!client) { setNet('bad', '無法載入連線元件（需要網路）'); }
-  else {
-    let live = false;
-    client.on('connect', () => {
-      setNet('ok', '已連線，等待各組加入');
-      if (!live) {
-        // 先讀回上次保存的狀態，再開始接收各組的動作
-        client.subscribe(`${SC.topic(room, '+', 'state').replace('/g+/', '/+/')}`);
-        setTimeout(() => { live = true; client.subscribe(SC.topic(room, '+', 'in').replace('/g+/', '/+/')); }, 1500);
-      }
-    });
-    client.on('reconnect', () => setNet('', '重新連線中…'));
-    client.on('offline', () => setNet('bad', '離線了，請檢查網路'));
-    client.on('message', (topic, msg) => {
-      const m = topic.match(/\/g([1-4])\/(state|in)$/); if (!m) return;
-      const i = +m[1] - 1, kind = m[2], st = state[i];
-      let data; try { data = JSON.parse(msg.toString()); } catch (e) { return; }
-      if (kind === 'state') {
-        if (live || !data || typeof data.grid !== 'string') return;
-        st.grid = SC.decode(data.grid);
-        st.name = typeof data.name === 'string' ? data.name.slice(0, 12) : '';
-        st.ack = (data.ack && typeof data.ack === 'object') ? data.ack : {};
-        showName(i);
-        return;
-      }
-      if (!live || !data) return;
-      if (data.t === 'n' && typeof data.v === 'string') { st.name = data.v.trim().slice(0, 12); showName(i); st.dirty = true; }
-      else if (data.t !== 'clr' && SC.apply(st.grid, data)) st.dirty = true;  // 學員端不能清空
-      if (typeof data.cid === 'string' && data.cid.length <= 16 && Number.isInteger(data.q)) {
-        st.ack[data.cid] = Math.max(st.ack[data.cid] || 0, data.q);
-        const keys = Object.keys(st.ack); if (keys.length > 60) delete st.ack[keys[0]];
-        st.dirty = true;
-      }
-      setNet('ok', '已連線');
-    });
-    // 定時把各組最新的瓶子廣播給手機（保留訊息：晚加入的人也看得到）
-    setInterval(() => {
-      if (!client.connected) return;
-      state.forEach((st, i) => {
-        if (!st.dirty) return; st.dirty = false;
-        client.publish(SC.topic(room, i + 1, 'state'), JSON.stringify({ v: 1, name: st.name, grid: SC.encode(st.grid), ack: st.ack }), { retain: true, qos: 1 });
-      });
-    }, 300);
-  }
-
+  const empty = SC.newGrid();
+  const gridOf = i => syncs[i] ? syncs[i].grid : empty;
   const canv = SC.GROUPS.map((_, i) => document.getElementById('live-' + i));
   const liveSlide = document.getElementById('live-groups').closest('.slide');
   (function loop(){
-    if (slides[cur] === liveSlide) state.forEach((st, i) => SC.render(canv[i], st.grid));
+    if (slides[cur] === liveSlide) canv.forEach((c, i) => SC.render(c, gridOf(i)));
     requestAnimationFrame(loop);
   })();
-  state.forEach((st, i) => SC.render(canv[i], st.grid));
+  canv.forEach((c, i) => SC.render(c, gridOf(i)));
 })();
 </script>
 </body>

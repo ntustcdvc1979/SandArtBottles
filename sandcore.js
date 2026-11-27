@@ -1,7 +1,7 @@
 /* 沙畫瓶共用核心：沙子格子模型、確定性的倒沙/戳沙、壓縮編碼、繪圖、連線設定
    - 所有操作都是「確定性」的：同樣的事件、同樣的順序 → 同樣的結果
-   - 老師的簡報頁（index.html）是唯一的「主畫面」，負責套用各組事件並廣播最新狀態
-   - 學員手機（group.html）送出事件，並顯示主畫面廣播的狀態 */
+   - 每個動作存進 Firebase Realtime Database，所有裝置依相同順序套用
+   - 簡報頁（index.html）和學員手機（group.html）都是平等的，不需要主畫面 */
 (function () {
   const GW = 110, GH = 206;            // 格子大小
   const L = 10, R = GW - 11, TOP = 40, BOT = GH - 5;
@@ -14,8 +14,6 @@
     { n: 3, label: '第 3 組', color: '#3cae5a' },
     { n: 4, label: '第 4 組', color: '#2f86d6' },
   ];
-  const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
-  const TOPIC_ROOT = 'ntust-steam-sandbottle';
 
   const idx = (x, y) => y * GW + x;
   function inside(x, y) {
@@ -163,15 +161,71 @@
     ctx.fillStyle = 'rgba(255,255,255,.38)'; ctx.fillRect((L + 2) * S, (TOP + 4) * S, 10, (BOT - TOP - 14) * S);
   }
 
-  function connect() {
-    if (!window.mqtt) return null;
-    return mqtt.connect(BROKER, {
-      clientId: 'sb_' + Math.random().toString(36).slice(2, 12),
-      reconnectPeriod: 2000, connectTimeout: 20000, clean: true,
-    });
+  /* ---------- Firebase Realtime Database 同步 ----------
+     資料結構：rooms/{room}/g{1-4}/events/{pushKey} = 一個動作
+               rooms/{room}/g{1-4}/name = 組名
+     每個裝置都把同一組的所有動作「依 key 排序」後依序套用，所以大家最後看到的瓶子一定一樣。
+     Firebase 會先在本機觸發自己送出的動作（畫面立刻反應），若之後有更早的動作晚到，就從檢查點重算。 */
+  function initDB() {
+    const cfg = window.FIREBASE_CONFIG;
+    if (!window.firebase || !cfg || !cfg.databaseURL || /YOUR|<|^$/.test(cfg.databaseURL)) return null;
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    return firebase.database();
   }
-  const topic = (room, g, kind) => `${TOPIC_ROOT}/${room}/g${g}/${kind}`;
+  function onConnected(db, cb) { db.ref('.info/connected').on('value', s => cb(!!s.val())); }
+
+  const CK = 100;  // 每 100 個動作存一個檢查點
+  function cleanEvent(v) {
+    if (!v || typeof v !== 'object') return null;
+    const ev = { t: v.t };
+    for (const k of ['x', 'y', 'c', 'n', 's']) if (k in v) ev[k] = v[k];
+    return ev;
+  }
+  class EventLog {
+    constructor() { this.keys = []; this.events = []; this.grid = newGrid(); this.cps = new Map([[0, newGrid()]]); }
+    _replayFrom(i) {
+      for (const k of [...this.cps.keys()]) if (k > i) this.cps.delete(k);
+      let base = 0; for (const k of this.cps.keys()) if (k <= i && k > base) base = k;
+      const g = this.cps.get(base).slice();
+      for (let j = base; j < this.events.length; j++) {
+        apply(g, this.events[j]);
+        if ((j + 1) % CK === 0) this.cps.set(j + 1, g.slice());
+      }
+      this.grid = g;
+    }
+    add(key, ev) {
+      ev = cleanEvent(ev); if (!ev) return;
+      let lo = 0, hi = this.keys.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (this.keys[m] < key) lo = m + 1; else hi = m; }
+      if (this.keys[lo] === key) return;
+      this.keys.splice(lo, 0, key); this.events.splice(lo, 0, ev);
+      if (lo === this.events.length - 1) {
+        apply(this.grid, ev);
+        if (this.events.length % CK === 0) this.cps.set(this.events.length, this.grid.slice());
+      } else this._replayFrom(lo);
+    }
+    remove(key) {
+      const i = this.keys.indexOf(key); if (i < 0) return;
+      this.keys.splice(i, 1); this.events.splice(i, 1); this._replayFrom(i);
+    }
+  }
+
+  class GroupSync {
+    constructor(db, room, g, { onName } = {}) {
+      this.log = new EventLog();
+      this.ref = db.ref(`rooms/${room}/g${g}`);
+      const evs = this.ref.child('events');
+      evs.on('child_added', s => this.log.add(s.key, s.val()));
+      evs.on('child_removed', s => this.log.remove(s.key));   // 被安全規則退回的動作
+      this.ref.child('name').on('value', s => onName && onName(typeof s.val() === 'string' ? s.val() : ''));
+    }
+    get grid() { return this.log.grid; }
+    send(ev) { this.ref.child('events').push(ev); }
+    setName(v) { return this.ref.child('name').set(String(v).slice(0, 12)); }
+    clear() { this.send({ t: 'clr' }); return this.setName(''); }
+  }
+
   const validRoom = r => typeof r === 'string' && /^[a-z0-9]{4,16}$/.test(r);
 
-  window.SandCore = { GW, GH, L, R, TOP, BOT, S, COLS, GROUPS, inside, newGrid, surfaceAt, apply, encode, decode, render, connect, topic, validRoom };
+  window.SandCore = { GW, GH, L, R, TOP, BOT, S, COLS, GROUPS, inside, newGrid, surfaceAt, apply, encode, decode, render, initDB, onConnected, EventLog, GroupSync, validRoom };
 })();

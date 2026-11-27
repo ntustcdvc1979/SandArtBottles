@@ -82,7 +82,9 @@ footer .club{font-family:var(--font);font-weight:400}
 </footer>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="sandcore.js"></script>
 <script>
 (function(){
@@ -112,9 +114,8 @@ footer .club{font-family:var(--font);font-weight:400}
   document.title = `沙畫瓶｜${grp.label}`;
 
   const cv = document.getElementById('sand');
-  const cid = Math.random().toString(36).slice(2, 10);
-  let seq = 0, pending = [], grid = SC.newGrid(), color = 7, mode = 'pour';
-  let lastSnap = 0, connected = false;
+  let color = 7, mode = 'pour';
+  const empty = SC.newGrid();
 
   // 顏色
   const sw = document.getElementById('swatches');
@@ -134,43 +135,26 @@ footer .club{font-family:var(--font);font-weight:400}
   function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
 
   // 連線
-  const client = SC.connect();
   const st = document.getElementById('status');
-  function setStatus(){
-    const fresh = Date.now() - lastSnap < 8000;
-    st.className = 'status ' + (connected && lastSnap ? 'ok' : 'wait');
-    st.querySelector('span').textContent = !connected ? '連線中…' : (lastSnap ? '已連線' : '等待主畫面…');
-  }
-  setInterval(setStatus, 1000);
-  if (client) {
-    client.on('connect', () => { connected = true; client.subscribe(SC.topic(room, gn, 'state')); setStatus(); });
-    client.on('close', () => { connected = false; setStatus(); });
-    client.on('message', (t, msg) => {
-      let snap; try { snap = JSON.parse(msg.toString()); } catch (e) { return; }
-      if (!snap || typeof snap.grid !== 'string') return;
-      lastSnap = Date.now();
-      const acked = (snap.ack && snap.ack[cid]) || 0;
-      pending = pending.filter(p => p.q > acked);
-      grid = SC.decode(snap.grid);
-      pending.forEach(p => SC.apply(grid, p));
-      const nm = typeof snap.name === 'string' ? snap.name : '';
+  function setStatus(ok, text){ st.className = 'status ' + (ok ? 'ok' : 'wait'); st.querySelector('span').textContent = text; }
+  const db = SC.initDB();
+  let sync = null;
+  if (db) {
+    SC.onConnected(db, ok => setStatus(ok, ok ? '已連線' : '連線中…'));
+    sync = new SC.GroupSync(db, room, gn, { onName: nm => {
       const nEl = document.getElementById('name');
       nEl.innerHTML = ''; if (nm) { const s = document.createElement('span'); s.textContent = `「${nm}」`; nEl.appendChild(s); }
-      setStatus();
-    });
-  } else { st.querySelector('span').textContent = '無法連線'; }
-
-  function send(ev, local = true){
-    ev.cid = cid; ev.q = ++seq;
-    if (local) { pending.push(ev); if (pending.length > 600) pending.shift(); SC.apply(grid, ev); }
-    if (client) client.publish(SC.topic(room, gn, 'in'), JSON.stringify(ev), { qos: 1 });
-  }
+    }});
+  } else setStatus(false, '尚未設定 Firebase');
+  const grid = () => sync ? sync.grid : empty;
+  const send = ev => { if (sync) sync.send(ev); };
 
   document.getElementById('naming').onsubmit = e => {
     e.preventDefault();
     const inp = document.getElementById('nameInput'), v = inp.value.trim().slice(0, 12);
-    if (!v) return;
-    send({ t: 'n', v }, false); inp.value = ''; inp.blur(); toast('名字送出囉！');
+    if (!v || !sync) return;
+    sync.setName(v).then(() => toast('名字送出囉！'), () => toast('送出失敗，再試一次'));
+    inp.value = ''; inp.blur();
   };
 
   // 操作
@@ -200,13 +184,13 @@ footer .club{font-family:var(--font);font-weight:400}
 
   let stick = null;
   function frame(){
-    SC.render(cv, grid, { cork: false });
+    SC.render(cv, grid(), { cork: false });
     const ctx = cv.getContext('2d'), S = SC.S;
     // 掉落中的沙粒（只是動畫）
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.v += 0.6; p.y += p.v;
       const xi = Math.round(p.x);
-      if (p.y >= SC.surfaceAt(grid, Math.max(SC.L, Math.min(SC.R, xi))) - 1) { particles.splice(i, 1); continue; }
+      if (p.y >= SC.surfaceAt(grid(), Math.max(SC.L, Math.min(SC.R, xi))) - 1) { particles.splice(i, 1); continue; }
       ctx.fillStyle = SC.COLS[p.c - 1]; ctx.fillRect(xi * S, p.y * S, S, S);
     }
     if (down && mode === 'pour') {
